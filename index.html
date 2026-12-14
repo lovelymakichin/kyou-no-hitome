@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今日のひとめ</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: linear-gradient(160deg, #fdf6ec, #e8f2fb);
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 16px; color: #33404d;
+  }
+  .card {
+    background: rgba(255,255,255,.92); border-radius: 24px; padding: 28px 24px;
+    max-width: 420px; width: 100%; box-shadow: 0 8px 30px rgba(80,110,140,.18);
+    text-align: center;
+  }
+  .date { font-size: 15px; color: #7a8a99; letter-spacing: .05em; }
+  .place { font-size: 13px; color: #9db0c0; margin-top: 2px; }
+  .icon { font-size: 76px; line-height: 1.2; margin: 10px 0 2px; }
+  .weather { font-size: 24px; font-weight: 700; }
+  .temp { font-size: 17px; margin-top: 6px; }
+  .temp .hi { color: #e2603f; font-weight: 700; }
+  .temp .lo { color: #3f7fe2; font-weight: 700; }
+  .rain { font-size: 14px; color: #5b7a94; margin-top: 4px; }
+  .advice {
+    margin-top: 20px; background: #fff7e8; border-radius: 16px; padding: 16px;
+    font-size: 16px; line-height: 1.7; text-align: left;
+  }
+  .advice .label { font-size: 12px; color: #c09a4a; font-weight: 700; letter-spacing: .1em; }
+  .genki { margin-top: 16px; font-size: 15px; color: #6b7f8f; }
+  .foot { margin-top: 18px; font-size: 11px; color: #b3c2cf; }
+  .foot a { color: #9db0c0; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="date" id="date">読み込み中…</div>
+  <div class="place">埼玉県久喜市</div>
+  <div class="icon" id="icon">🐰</div>
+  <div class="weather" id="weather">天気を取得しています</div>
+  <div class="temp" id="temp"></div>
+  <div class="rain" id="rain"></div>
+  <div class="advice">
+    <div class="label">今日の服装</div>
+    <div id="advice">…</div>
+  </div>
+  <div class="genki" id="genki"></div>
+  <div class="foot">天気データ: <a href="https://www.jma.go.jp/">気象庁</a>（埼玉県北部）</div>
+</div>
+<script>
+// 気象庁 埼玉県（110000）予報JSON。久喜市は「北部」、気温は熊谷
+const url = "https://www.jma.go.jp/bosai/forecast/data/forecast/110000.json";
+function iconFor(code, text) {
+  if (text.includes("雪")) return "🌨️";
+  if (text.includes("雷")) return "⛈️";
+  if (code.startsWith("3")) return "🌧️";
+  if (code.startsWith("2")) return text.includes("晴れ") ? "⛅" : "☁️";
+  if (code.startsWith("1")) return (text.includes("くもり") || text.includes("曇")) ? "🌤️" : "☀️";
+  return "🐰";
+}
+function clothing(hi, lo, rainProb, rainy) {
+  const parts = [];
+  if (hi >= 28) parts.push("半袖でOK。日差し対策も忘れずに");
+  else if (hi >= 23) parts.push("半袖か薄手の長袖");
+  else if (hi >= 18) parts.push("長袖がちょうどいいよ");
+  else if (hi >= 13) parts.push("長袖＋上着を羽織って");
+  else if (hi >= 8) parts.push("長袖＋暖かい上着でしっかり防寒");
+  else parts.push("コート必須。マフラーや手袋もあると安心");
+  if (hi - lo >= 8) parts.push("朝と昼の気温差が大きいから、脱ぎ着できる服装がおすすめ");
+  if (rainProb >= 50 || rainy) parts.push("傘は必須。濡れにくい靴がいいよ");
+  else if (rainProb >= 30) parts.push("折りたたみ傘があると安心");
+  return parts.join("。") + "。";
+}
+const GENKI = [
+  "今日もいい一日になりますように 🐰",
+  "無理せず、ぼちぼちいこう 🐰",
+  "小さな楽しみを見つけられますように 🐰",
+  "深呼吸して、今日もスタート 🐰",
+  "笑顔で過ごせますように 🐰"
+];
+fetch(url).then(r => r.json()).then(data => {
+  const f = data[0];
+  const today = new Date();
+  const ymd = today.getFullYear() + "-" + String(today.getMonth()+1).padStart(2,"0") + "-" + String(today.getDate()).padStart(2,"0");
+  const ts0 = f.timeSeries[0];
+  let wi = ts0.timeDefines.findIndex(t => t.startsWith(ymd));
+  if (wi < 0) wi = 0;
+  const north = ts0.areas.find(a => a.area.name === "北部");
+  const code = north.weatherCodes[wi];
+  const weatherText = north.weathers[wi].replace(/　/g, " ");
+  const ts1 = f.timeSeries[1];
+  const popsArea = ts1.areas.find(a => a.area.name === "北部");
+  let pops = ts1.timeDefines.map((t,i) => [t, popsArea.pops[i]])
+    .filter(([t]) => t.startsWith(ymd)).map(([,p]) => Number(p));
+  if (!pops.length) pops = [Number(popsArea.pops[0])];
+  const rain = Math.max(...pops);
+  const ts2 = f.timeSeries[2];
+  const kumagaya = ts2.areas.find(a => a.area.name === "熊谷");
+  let temps = ts2.timeDefines.map((t,i) => [t, Number(kumagaya.temps[i])])
+    .filter(([t]) => t.startsWith(ymd)).map(([,v]) => v);
+  if (temps.length < 2) temps = kumagaya.temps.map(Number);
+  const hi = Math.max(...temps), lo = Math.min(...temps);
+  const wd = ["日","月","火","水","木","金","土"][today.getDay()];
+  document.getElementById("date").textContent =
+    today.getFullYear() + "年" + (today.getMonth()+1) + "月" + today.getDate() + "日（" + wd + "）";
+  document.getElementById("icon").textContent = iconFor(code, weatherText);
+  document.getElementById("weather").textContent = weatherText;
+  document.getElementById("temp").innerHTML =
+    '最高 <span class="hi">' + hi + '℃</span> ／ 最低 <span class="lo">' + lo + '℃</span>';
+  document.getElementById("rain").textContent = "降水確率 " + rain + "%";
+  document.getElementById("advice").textContent = clothing(hi, lo, rain, code.startsWith("3"));
+  document.getElementById("genki").textContent = GENKI[today.getDate() % GENKI.length];
+}).catch(() => {
+  document.getElementById("weather").textContent = "天気を取得できませんでした";
+  document.getElementById("advice").textContent = "少し時間をおいて、もう一度開いてみてね。";
+});
+</script>
+</body>
+</html>
