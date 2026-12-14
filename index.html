@@ -31,8 +31,12 @@
   }
   .advice .label { font-size: 12px; color: #c09a4a; font-weight: 700; letter-spacing: .1em; }
   .genki { margin-top: 16px; font-size: 15px; color: #6b7f8f; }
-  .clothes { margin-top: 14px; }
-  .clothes svg { width: 190px; height: auto; }
+  .clothes { margin-top: 10px; position: relative; display: inline-block; }
+  .clothes img { width: 210px; height: auto; border-radius: 18px; }
+  .umbrella-badge {
+    position: absolute; right: -14px; top: 6px; font-size: 44px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,.18));
+  }
   .foot { margin-top: 18px; font-size: 11px; color: #b3c2cf; }
   .foot a { color: #9db0c0; }
 </style>
@@ -78,41 +82,14 @@ function clothing(hi, lo, rainProb, rainy) {
   return parts.join("。") + "。";
 }
 
-function clothingSVG(hi, rainy, cold) {
-  // 気温で服の種類と色を決める
-  let kind, color, dark;
-  if (hi >= 23) { kind = "tee"; color = "#ffd166"; dark = "#e8a93d"; }
-  else if (hi >= 18) { kind = "long"; color = "#8ecae6"; dark = "#5aa7cc"; }
-  else if (hi >= 13) { kind = "jacket"; color = "#a7c957"; dark = "#7fa843"; }
-  else if (hi >= 8) { kind = "coat"; color = "#e07a5f"; dark = "#c25e44"; }
-  else { kind = "coat"; color = "#6d8ea0"; dark = "#4f6f81"; }
-  let body = "";
-  if (kind === "tee") {
-    body = `<path d="M70 30 L40 45 L55 75 L70 65 L70 150 L130 150 L130 65 L145 75 L160 45 L130 30 Q100 48 70 30 Z" fill="${color}" stroke="${dark}" stroke-width="3" stroke-linejoin="round"/>`;
-  } else if (kind === "long") {
-    body = `<path d="M70 30 L42 48 L52 140 L70 140 L70 155 L130 155 L130 140 L148 140 L158 48 L130 30 Q100 48 70 30 Z" fill="${color}" stroke="${dark}" stroke-width="3" stroke-linejoin="round"/>`;
-  } else if (kind === "jacket") {
-    body = `<path d="M70 28 L42 48 L52 142 L70 142 L70 158 L130 158 L130 142 L148 142 L158 48 L130 28 L100 55 Z" fill="${color}" stroke="${dark}" stroke-width="3" stroke-linejoin="round"/>
-      <line x1="100" y1="55" x2="100" y2="158" stroke="${dark}" stroke-width="3"/>
-      <circle cx="100" cy="85" r="3.5" fill="${dark}"/><circle cx="100" cy="110" r="3.5" fill="${dark}"/><circle cx="100" cy="135" r="3.5" fill="${dark}"/>`;
-  } else {
-    body = `<path d="M70 26 L40 48 L50 145 L68 145 L64 172 L136 172 L132 145 L150 145 L160 48 L130 26 L100 52 Z" fill="${color}" stroke="${dark}" stroke-width="3" stroke-linejoin="round"/>
-      <line x1="100" y1="52" x2="100" y2="172" stroke="${dark}" stroke-width="3"/>
-      <rect x="66" y="118" width="68" height="10" rx="4" fill="${dark}"/>`;
-  }
-  let extra = "";
-  if (cold) {
-    extra += `<path d="M72 24 Q100 40 128 24 L128 38 Q100 54 72 38 Z" fill="#f4a7b9" stroke="#dd7f97" stroke-width="3"/>
-      <rect x="112" y="36" width="14" height="34" rx="6" fill="#f4a7b9" stroke="#dd7f97" stroke-width="3"/>`;
-  }
-  if (rainy) {
-    extra += `<g transform="translate(138,58)">
-      <path d="M-34 22 Q0 -26 34 22 Q22 12 11 22 Q0 12 -11 22 Q-22 12 -34 22 Z" fill="#5aa7cc" stroke="#3f7fa8" stroke-width="3" stroke-linejoin="round"/>
-      <line x1="0" y1="-14" x2="0" y2="58" stroke="#3f7fa8" stroke-width="4" stroke-linecap="round"/>
-      <path d="M0 58 Q0 70 -11 68" fill="none" stroke="#3f7fa8" stroke-width="4" stroke-linecap="round"/>
-    </g>`;
-  }
-  return `<svg viewBox="0 0 200 185" role="img" aria-label="今日の服装イラスト">${body}${extra}</svg>`;
+function clothingImg(hi, rainy) {
+  let file, alt;
+  if (hi >= 23) { file = "img/tee.png"; alt = "半袖Tシャツのうさぎ"; }
+  else if (hi >= 18) { file = "img/long.png"; alt = "長袖のうさぎ"; }
+  else if (hi >= 13) { file = "img/jacket.png"; alt = "上着を着たうさぎ"; }
+  else { file = "img/coat.png"; alt = "コートとマフラーのうさぎ"; }
+  return `<img src="${file}" alt="${alt}">` +
+    (rainy ? `<span class="umbrella-badge">☂️</span>` : "");
 }
 const GENKI = [
   "今日もいい一日になりますように 🐰",
@@ -153,7 +130,7 @@ fetch(url).then(r => r.json()).then(data => {
   document.getElementById("rain").textContent = "降水確率 " + rain + "%";
   document.getElementById("advice").textContent = clothing(hi, lo, rain, code.startsWith("3"));
   document.getElementById("clothes").innerHTML =
-    clothingSVG(hi, rain >= 50 || code.startsWith("3"), hi < 8);
+    clothingImg(hi, rain >= 50 || code.startsWith("3"));
   document.getElementById("genki").textContent = GENKI[today.getDate() % GENKI.length];
 }).catch(() => {
   document.getElementById("weather").textContent = "天気を取得できませんでした";
