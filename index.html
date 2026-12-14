@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>今日のひとめ</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#fdf6ec">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="今日のひとめ">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -136,6 +142,11 @@ fetch(url).then(r => r.json()).then(data => {
   document.getElementById("weather").textContent = "天気を取得できませんでした";
   document.getElementById("advice").textContent = "少し時間をおいて、もう一度開いてみてね。";
 });
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
 </script>
 </body>
 </html>
