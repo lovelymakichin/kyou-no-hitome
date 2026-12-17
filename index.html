@@ -43,6 +43,14 @@
   .lunch .label { font-size: 12px; color: #5a9a5a; font-weight: 700; letter-spacing: .1em; }
   .lunch ul { list-style: none; }
   .lunch li::before { content: "🍽 "; }
+  .challenge {
+    margin-top: 16px; background: #fdf0f5; border-radius: 16px; padding: 16px;
+    font-size: 16px; line-height: 1.7; text-align: left; display: none;
+  }
+  .challenge .label { font-size: 12px; color: #c05a8a; font-weight: 700; letter-spacing: .1em; }
+  .challenge .bar { height: 12px; background: #f3d7e4; border-radius: 6px; overflow: hidden; margin: 6px 0; }
+  .challenge .bar > div { height: 100%; background: #e2609a; border-radius: 6px; }
+  .challenge .warn { color: #d33; font-weight: 700; }
   .genki { margin-top: 16px; font-size: 15px; color: #6b7f8f; }
   .clothes { margin-top: 10px; position: relative; display: inline-block; }
   .clothes img { width: 210px; height: auto; border-radius: 18px; }
@@ -70,6 +78,10 @@
   <div class="lunch" id="lunch">
     <div class="label" id="lunch-label">今日の給食</div>
     <ul id="lunch-menu"></ul>
+  </div>
+  <div class="challenge" id="challenge">
+    <div class="label">チャレンジタッチ</div>
+    <div id="challenge-body"></div>
   </div>
   <div class="genki" id="genki"></div>
   <div class="foot">天気データ: <a href="https://www.jma.go.jp/">気象庁</a>（埼玉県北部）／給食: 久喜市学校給食センター（Cコース）</div>
@@ -171,6 +183,20 @@ fetch("lunch.json", {cache: "no-cache"}).then(r => r.json()).then(menu => {
   document.getElementById("lunch-menu").innerHTML =
     items.map(i => "<li>" + i + "</li>").join("");
   document.getElementById("lunch").style.display = "block";
+}).catch(() => {});
+</script>
+<script>
+// チャレンジタッチ進捗（challenge.json、毎晩更新）
+fetch("challenge.json", {cache: "no-cache"}).then(r => r.json()).then(c => {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const last = new Date(c.lastActivity + "T00:00:00");
+  const gap = Math.round((today - last) / 86400000);
+  let h = c.month + " " + c.percent + "%（" + c.done + "/" + c.total + "回・残り" + c.remaining + "回）";
+  h += '<div class="bar"><div style="width:' + c.percent + '%"></div></div>';
+  h += "目標 " + c.targetDate.slice(5).replace("-", "/") + "／最後の取り組み " + c.lastActivity.slice(5).replace("-", "/");
+  if (gap >= 2) h += '<div class="warn">' + gap + '日あいてるよ！</div>';
+  document.getElementById("challenge-body").innerHTML = h;
+  document.getElementById("challenge").style.display = "block";
 }).catch(() => {});
 </script>
 <script>
