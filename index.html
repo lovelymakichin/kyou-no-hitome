@@ -36,6 +36,13 @@
     font-size: 16px; line-height: 1.7; text-align: left;
   }
   .advice .label { font-size: 12px; color: #c09a4a; font-weight: 700; letter-spacing: .1em; }
+  .lunch {
+    margin-top: 16px; background: #eef7ee; border-radius: 16px; padding: 16px;
+    font-size: 16px; line-height: 1.7; text-align: left; display: none;
+  }
+  .lunch .label { font-size: 12px; color: #5a9a5a; font-weight: 700; letter-spacing: .1em; }
+  .lunch ul { list-style: none; }
+  .lunch li::before { content: "🍽 "; }
   .genki { margin-top: 16px; font-size: 15px; color: #6b7f8f; }
   .clothes { margin-top: 10px; position: relative; display: inline-block; }
   .clothes img { width: 210px; height: auto; border-radius: 18px; }
@@ -60,8 +67,12 @@
     <div class="label">今日の服装</div>
     <div id="advice">…</div>
   </div>
+  <div class="lunch" id="lunch">
+    <div class="label" id="lunch-label">今日の給食</div>
+    <ul id="lunch-menu"></ul>
+  </div>
   <div class="genki" id="genki"></div>
-  <div class="foot">天気データ: <a href="https://www.jma.go.jp/">気象庁</a>（埼玉県北部）</div>
+  <div class="foot">天気データ: <a href="https://www.jma.go.jp/">気象庁</a>（埼玉県北部）／給食: 久喜市学校給食センター（Cコース）</div>
 </div>
 <script>
 // 気象庁 埼玉県（110000）予報JSON。久喜市は「北部」、気温は熊谷
@@ -142,6 +153,25 @@ fetch(url).then(r => r.json()).then(data => {
   document.getElementById("weather").textContent = "天気を取得できませんでした";
   document.getElementById("advice").textContent = "少し時間をおいて、もう一度開いてみてね。";
 });
+</script>
+<script>
+// 給食メニュー（lunch.json: {"2027-01-12": ["ごはん", ...]}）。今日がなければ次の給食日を表示
+fetch("lunch.json", {cache: "no-cache"}).then(r => r.json()).then(menu => {
+  const today = new Date();
+  const key = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  let label = "今日の給食", items = menu[key(today)];
+  if (!items) {
+    const next = Object.keys(menu).filter(k => k > key(today)).sort()[0];
+    if (!next) return;
+    const d = new Date(next + "T00:00:00");
+    label = "つぎの給食（" + (d.getMonth()+1) + "/" + d.getDate() + "）";
+    items = menu[next];
+  }
+  document.getElementById("lunch-label").textContent = label;
+  document.getElementById("lunch-menu").innerHTML =
+    items.map(i => "<li>" + i + "</li>").join("");
+  document.getElementById("lunch").style.display = "block";
+}).catch(() => {});
 </script>
 <script>
 if ("serviceWorker" in navigator) {
